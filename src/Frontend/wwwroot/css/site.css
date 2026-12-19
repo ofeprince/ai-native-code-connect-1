@@ -1,0 +1,28 @@
+:root {
+    --color-background: #00090e;
+    --color-surface: #171d1f;
+    --color-primary: #81fe88;
+    --color-text: #e1e1e1;
+    --color-text-muted: #888888;
+    --color-field: #888888;
+    --color-on-primary: #132e35;
+    --color-error: #ff8a8a;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--color-background);
+    color: var(--color-text);
+    font-family: "Prompt", system-ui, sans-serif;
+}
+
+a {
+    color: inherit;
+}

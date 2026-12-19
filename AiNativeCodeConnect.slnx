@@ -3,4 +3,7 @@
     <Project Path="src/Backend/Backend.csproj" />
     <Project Path="src/Frontend/Frontend.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Frontend.Tests/Frontend.Tests.csproj" />
+  </Folder>
 </Solution>
