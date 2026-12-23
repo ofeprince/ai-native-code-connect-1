@@ -21,6 +21,7 @@ public class LoginPageTests(WebApplicationFactory<Program> factory)
         Assert.Contains("name=\"Input.EmailOrUsername\"", html);
         Assert.Contains("name=\"Input.Password\"", html);
         Assert.Contains("name=\"Input.RememberMe\"", html);
+        Assert.Contains("href=\"/register\"", html);
     }
 
     [Fact]

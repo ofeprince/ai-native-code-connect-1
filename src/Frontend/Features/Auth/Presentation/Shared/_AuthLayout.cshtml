@@ -3,6 +3,8 @@
     Each page provides:
       ViewData["AuthImage"]    - illustration shown on the left
       ViewData["AuthImageAlt"] - its alternative text
+      ViewData["AuthImageHeight"] - optional, design height of the illustration
+      ViewData["AuthCardClass"]   - optional, modifier class for the card
       body                     - title, subtitle and form
       section Footer           - link to the other authentication screen
 *@
@@ -18,8 +20,8 @@
     <img class="auth-decoration auth-decoration--top" src="~/images/brand/symbol.svg" alt="" />
     <img class="auth-decoration auth-decoration--bottom" src="~/images/brand/symbol.svg" alt="" />
 
-    <div class="auth-card">
-        <img class="auth-image" src="@Url.Content((string)ViewData["AuthImage"]!)" alt="@ViewData["AuthImageAlt"]" width="407" height="628" />
+    <div class="auth-card @ViewData["AuthCardClass"]">
+        <img class="auth-image" src="@Url.Content((string)ViewData["AuthImage"]!)" alt="@ViewData["AuthImageAlt"]" width="407" height="@(ViewData["AuthImageHeight"] ?? 628)" />
 
         <div class="auth-content">
             @RenderBody()

@@ -1,27 +1,33 @@
+using Frontend.Features.Auth.Application;
 using Frontend.Features.Auth.Presentation;
 
 namespace Frontend.Tests.Features.Auth.Presentation;
 
 public class LoginModelTests
 {
-    [Fact]
-    public void Post_with_valid_input_warns_that_authentication_is_unavailable()
+    [Theory]
+    [InlineData(LoginResult.Success, "Login realizado com sucesso")]
+    [InlineData(LoginResult.InvalidCredentials, "Email ou senha inválidos.")]
+    [InlineData(LoginResult.Unavailable, "Serviço indisponível. Tente novamente mais tarde.")]
+    public async Task Post_shows_the_outcome_of_the_authentication(LoginResult result, string message)
     {
-        var model = new LoginModel();
+        var model = new LoginModel(new FakeAuthApiClient { LoginResult = result });
 
-        model.OnPost();
+        await model.OnPostAsync(CancellationToken.None);
 
-        Assert.Equal(LoginModel.AuthenticationUnavailableMessage, model.StatusMessage);
+        Assert.Equal(message, model.StatusMessage);
     }
 
     [Fact]
-    public void Post_with_invalid_input_shows_no_status_message()
+    public async Task Post_with_invalid_input_does_not_call_the_api()
     {
-        var model = new LoginModel();
+        var api = new FakeAuthApiClient();
+        var model = new LoginModel(api);
         model.ModelState.AddModelError("Input.Password", "Informe sua senha.");
 
-        model.OnPost();
+        await model.OnPostAsync(CancellationToken.None);
 
+        Assert.Equal(0, api.Calls);
         Assert.Null(model.StatusMessage);
     }
 }

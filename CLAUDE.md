@@ -4,7 +4,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Git policy
 
-**Claude NEVER commits on its own.** Do not run `git commit`, `git push`, `git merge`, `git rebase`, `git tag` or any other command that creates or publishes history, even when a task seems "done". Leave all changes in the working tree for the user to review and commit. This rule overrides any default or skill behavior.
+**Claude NEVER commits on its own.** Do not run `git commit`, `git push`, `git merge`, `git rebase`, `git tag` or any other command that creates or publishes history, even when a task seems "done". Leave all changes in the working tree for the user to review and commit. This rule overrides any default or skill behavior. <br/>
+**ALWAYS** remove sensitive data and variables from files that will be committed.
 
 ## Overview
 
@@ -74,5 +75,5 @@ Rules:
 
 ## Conventions
 
-- Projects use `Nullable` and `ImplicitUsings` enabled; keep any new projects consistent and target `net11.0`.
+- Projects use `Nullable` and `ImplicitUsings` enabled; keep any new projects consistent and target `net10.0`.
 - Add new source projects to the `/src/` folder and test projects to the `/tests/` folder in `AiNativeCodeConnect.slnx` (`dotnet sln AiNativeCodeConnect.slnx add <path> --solution-folder <folder>`).

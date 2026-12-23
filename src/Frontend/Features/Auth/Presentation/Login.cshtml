@@ -33,15 +33,15 @@
 
     <partial name="/Features/Auth/Presentation/Shared/_SubmitButton.cshtml" model='"Login"' />
 
-    @if (Model.StatusMessage is not null)
+    @if ((Model.StatusMessage ?? Model.RegistrationMessage) is { } message)
     {
-        <p class="auth-status" role="status">@Model.StatusMessage</p>
+        <p class="auth-status" role="status">@message</p>
     }
 </form>
 
 @section Footer {
     <p>Ainda não tem conta?</p>
-    <a class="auth-footer-link" href="#">
+    <a class="auth-footer-link" href="/register">
         Crie seu cadastro!
         <img src="~/images/icons/assignment.svg" alt="" width="18" height="21" />
     </a>

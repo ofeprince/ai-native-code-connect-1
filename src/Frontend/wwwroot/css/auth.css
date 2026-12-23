@@ -220,6 +220,40 @@
     outline-offset: 2px;
 }
 
+/* Sign-up screen: only what differs from the login card. */
+.auth-card--register .auth-field {
+    gap: 8px;
+}
+
+.auth-card--register .auth-submit {
+    margin-top: 16px;
+}
+
+.auth-card--register .auth-footer {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 18px;
+}
+
+@media (min-width: 1024px) {
+    .auth-card--register {
+        grid-template-columns: 407px 346px;
+        column-gap: 53px;
+        padding: 56px 110px 56px 78px;
+    }
+
+    .auth-card--register .auth-footer {
+        justify-content: flex-start;
+    }
+}
+
+@media (max-width: 1023px) {
+    .auth-card--register .auth-footer {
+        justify-content: center;
+    }
+}
+
 @media (max-width: 1023px) {
     .auth-card {
         grid-template-columns: minmax(0, 400px);

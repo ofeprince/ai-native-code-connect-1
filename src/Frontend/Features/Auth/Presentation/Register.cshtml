@@ -1,0 +1,55 @@
+@page "/register"
+@model RegisterModel
+@{
+    Layout = "/Features/Auth/Presentation/Shared/_AuthLayout.cshtml";
+    ViewData["Title"] = "Cadastro";
+    ViewData["AuthCardClass"] = "auth-card--register";
+    ViewData["AuthImage"] = "~/images/auth/register.png";
+    ViewData["AuthImageAlt"] = "Pessoa de óculos diante de um computador, cercada por telas de outras pessoas. Logo do Code Connect.";
+    ViewData["AuthImageHeight"] = 675;
+}
+
+<h1 class="auth-title">Cadastro</h1>
+<p class="auth-subtitle">Olá! Preencha seus dados.</p>
+
+<form method="post" class="auth-form" novalidate>
+    <div class="auth-field">
+        <label asp-for="Input.Name"></label>
+        <input asp-for="Input.Name" placeholder="Nome completo" autocomplete="name" />
+        <span asp-validation-for="Input.Name" class="auth-error"></span>
+    </div>
+
+    <div class="auth-field">
+        <label asp-for="Input.Email"></label>
+        <input asp-for="Input.Email" placeholder="Digite seu email" autocomplete="email" />
+        <span asp-validation-for="Input.Email" class="auth-error"></span>
+    </div>
+
+    <div class="auth-field">
+        <label asp-for="Input.Password"></label>
+        <input asp-for="Input.Password" placeholder="••••••" autocomplete="new-password" />
+        <span asp-validation-for="Input.Password" class="auth-error"></span>
+    </div>
+
+    <div class="auth-options">
+        <label class="auth-checkbox">
+            <input asp-for="Input.RememberMe" />
+            Lembrar-me
+        </label>
+    </div>
+
+    <partial name="/Features/Auth/Presentation/Shared/_SubmitButton.cshtml" model='"Cadastrar"' />
+
+    @if (Model.StatusMessage is not null)
+    {
+        <p class="auth-status" role="status">@Model.StatusMessage</p>
+    }
+</form>
+
+@section Footer {
+    <p>Já tem conta?</p>
+    <a class="auth-footer-link" href="/login">
+        Faça seu login!
+        <img src="~/images/icons/login.svg" alt="" width="20" height="18" />
+    </a>
+}

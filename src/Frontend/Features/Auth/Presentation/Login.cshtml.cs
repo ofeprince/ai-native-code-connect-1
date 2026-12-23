@@ -4,12 +4,17 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace Frontend.Features.Auth.Presentation;
 
-public class LoginModel : PageModel
+public class LoginModel(IAuthApiClient api) : PageModel
 {
-    public const string AuthenticationUnavailableMessage = "A autenticação ainda não está disponível.";
+    public const string SuccessMessage = "Login realizado com sucesso";
+    public const string InvalidCredentialsMessage = "Email ou senha inválidos.";
 
     [BindProperty]
     public LoginInput Input { get; set; } = new();
+
+    /// <summary>Set by the sign-up page before redirecting here.</summary>
+    [TempData]
+    public string? RegistrationMessage { get; set; }
 
     public string? StatusMessage { get; private set; }
 
@@ -17,12 +22,18 @@ public class LoginModel : PageModel
     {
     }
 
-    public void OnPost()
+    public async Task OnPostAsync(CancellationToken cancellationToken)
     {
-        if (ModelState.IsValid)
+        if (!ModelState.IsValid)
         {
-            // There is no authentication endpoint in the backend yet.
-            StatusMessage = AuthenticationUnavailableMessage;
+            return;
         }
+
+        StatusMessage = await api.LoginAsync(Input.EmailOrUsername, Input.Password, cancellationToken) switch
+        {
+            LoginResult.Success => SuccessMessage,
+            LoginResult.InvalidCredentials => InvalidCredentialsMessage,
+            _ => AuthMessages.ServiceUnavailable,
+        };
     }
 }
