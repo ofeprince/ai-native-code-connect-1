@@ -8,14 +8,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-A .NET 11 solution (`AiNativeCodeConnect.slnx`, the XML-based `.slnx` solution format) with two ASP.NET Core web projects under `src/`:
+A .NET 10 solution (`AiNativeCodeConnect.slnx`, the XML-based `.slnx` solution format) with two ASP.NET Core web projects under `src/`:
 
 - `src/Backend` — REST API with controllers. Dev URLs `http://localhost:5202` / `https://localhost:7009`
 - `src/Frontend` — Razor Pages app. Dev URLs `http://localhost:5087` / `https://localhost:7034`
 
 Both are currently empty "Hello World" scaffolds (`Program.cs` maps only `GET /` as a minimal API). They don't reference or call each other yet, and there are no shared libraries or test projects. When building them out, follow the target stack described below (controllers in the backend, Razor Pages in the frontend), not the minimal-API scaffold.
 
-`global.json` pins SDK `11.0.101` with `rollForward: latestFeature`, so you need a .NET 11 SDK installed.
+`global.json` pins SDK `10.0.405` with `rollForward: latestFeature`, so you need a .NET 10 SDK installed.
 
 ## Commands
 
