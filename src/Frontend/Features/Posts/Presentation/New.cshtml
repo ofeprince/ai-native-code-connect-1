@@ -1,0 +1,53 @@
+@page "/posts/new"
+@model NewModel
+@{
+    Layout = "/Shared/_AppLayout.cshtml";
+    ViewData["Title"] = "Publicar";
+    ViewData["Description"] = "Publique um novo projeto no Code Connect com imagem, descrição e tags.";
+    ViewData["Nav"] = "publish";
+}
+
+<form method="post" enctype="multipart/form-data" class="publish" novalidate>
+    <div class="publish-column">
+        <div class="publish-preview">
+            <img id="preview" src="~/images/posts/placeholder.svg" alt="" width="480" height="270" fetchpriority="high" />
+        </div>
+        <div class="field">
+            <label asp-for="Input.Image"></label>
+            <span id="image-hint" class="hint">Opcional. JPEG, PNG ou WebP, até 5 MB; será cortada em 16:9.</span>
+            <input asp-for="Input.Image" accept="image/jpeg,image/png,image/webp" aria-describedby="image-hint" data-preview="preview" />
+            <span asp-validation-for="Input.Image" class="error"></span>
+            <span id="image-warning" class="error" role="alert"></span>
+        </div>
+        <button type="button" id="remove-image" class="button" hidden>Remover imagem</button>
+    </div>
+
+    <div class="publish-column">
+        <h1>Novo projeto</h1>
+        <p class="hint">Nome e descrição são obrigatórios.</p>
+        @if (Model.StatusMessage is not null)
+        {
+            <p class="error" role="alert">@Model.StatusMessage</p>
+        }
+        <div class="field">
+            <label asp-for="Input.Title"></label>
+            <input asp-for="Input.Title" maxlength="100" autocomplete="off" />
+            <span asp-validation-for="Input.Title" class="error"></span>
+        </div>
+        <div class="field">
+            <label asp-for="Input.Description"></label>
+            <textarea asp-for="Input.Description" rows="6" maxlength="1000"></textarea>
+            <span asp-validation-for="Input.Description" class="error"></span>
+        </div>
+        <div class="field">
+            <label asp-for="Input.Tags"></label>
+            <span id="tags-hint" class="hint">Até 5, separadas por vírgula. Ex.: React, CSS</span>
+            <input asp-for="Input.Tags" autocomplete="off" aria-describedby="tags-hint" />
+            <span asp-validation-for="Input.Tags" class="error"></span>
+        </div>
+        <div class="publish-actions">
+            <a class="button" href="/feed">Descartar <partial name="/Shared/_Icon.cshtml" model='"delete"' /></a>
+            <button type="submit" class="button button--primary">Publicar <partial name="/Shared/_Icon.cshtml" model='"publish"' /></button>
+        </div>
+    </div>
+</form>

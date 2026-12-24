@@ -6,8 +6,9 @@
     <title>@ViewData["Title"] - Code Connect</title>
     <meta name="description" content="@ViewData["Description"]" />
     <link rel="icon" href="~/images/brand/favicon.svg" type="image/svg+xml" />
-    <link rel="preload" href="~/fonts/prompt-400.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="~/fonts/prompt-600.woff2" as="font" type="font/woff2" crossorigin />
+    @* No "~/": it would add a fingerprint, and the preload must match the address used in site.css. *@
+    <link rel="preload" href="/fonts/prompt-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/prompt-600.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
 </head>

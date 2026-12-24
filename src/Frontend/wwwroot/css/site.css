@@ -42,3 +42,63 @@ body {
 a {
     color: inherit;
 }
+
+/* Form fields, shared by every screen with a form. */
+.field,
+.auth-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 18px;
+}
+
+.field :is(input, textarea),
+.auth-field input {
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 16px;
+    /* Invisible by default, but drawn by forced-colors (high contrast) modes. */
+    border: 2px solid transparent;
+    border-radius: 4px;
+    background: var(--color-field);
+    color: var(--color-background);
+    font: inherit;
+    font-size: 15px;
+}
+
+.field :is(input, textarea)::placeholder,
+.auth-field input::placeholder {
+    color: var(--color-surface);
+}
+
+.field :is(input, textarea)[aria-invalid="true"],
+.auth-field input[aria-invalid="true"] {
+    border-color: var(--color-error);
+}
+
+.hint,
+.auth-hint {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: 14px;
+}
+
+.error,
+.auth-error {
+    color: var(--color-error);
+    font-size: 14px;
+}
+
+.error:empty,
+.auth-error:empty {
+    display: none;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}

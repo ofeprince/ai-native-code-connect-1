@@ -11,6 +11,7 @@ namespace Frontend.Shared.TagHelpers;
 /// the error and where the focus should go after a rejected submit.
 /// </summary>
 [HtmlTargetElement("input", Attributes = ForAttributeName)]
+[HtmlTargetElement("textarea", Attributes = ForAttributeName)]
 public sealed class AccessibleInputTagHelper : TagHelper
 {
     private const string ForAttributeName = "asp-for";

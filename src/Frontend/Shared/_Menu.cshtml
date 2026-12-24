@@ -1,0 +1,44 @@
+@{
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var current = ViewData["Nav"] as string;
+}
+<header class="menu">
+    <a class="menu-logo" href="/feed">
+        <img src="~/images/brand/logo.svg" alt="Code Connect" width="127" height="40" />
+    </a>
+    <a class="menu-publish" href="/posts/new" aria-current="@(current == "publish" ? "page" : null)">Publicar</a>
+    <nav class="menu-nav" aria-label="Principal">
+        <ul>
+            <li>
+                <a class="menu-item" href="/feed" aria-current="@(current == "feed" ? "page" : null)">
+                    <partial name="/Shared/_Icon.cshtml" model='"feed"' />Feed
+                </a>
+            </li>
+            @if (signedIn)
+            {
+                <li>
+                    <span class="menu-item">
+                        <partial name="/Shared/_Icon.cshtml" model='"profile"' />Perfil <small>(em breve)</small>
+                    </span>
+                </li>
+            }
+            <li>
+                <span class="menu-item">
+                    <partial name="/Shared/_Icon.cshtml" model='"info"' />Sobre nós <small>(em breve)</small>
+                </span>
+            </li>
+            <li>
+                @if (signedIn)
+                {
+                    <form method="post" action="/logout" asp-antiforgery="true">
+                        <button type="submit" class="menu-item"><partial name="/Shared/_Icon.cshtml" model='"logout"' />Sair</button>
+                    </form>
+                }
+                else
+                {
+                    <a class="menu-item" href="/login"><partial name="/Shared/_Icon.cshtml" model='"login"' />Entrar</a>
+                }
+            </li>
+        </ul>
+    </nav>
+</header>

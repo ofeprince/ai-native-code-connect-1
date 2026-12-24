@@ -16,9 +16,11 @@ internal sealed class FakeAuthApiClient : IAuthApiClient
         return Task.FromResult(RegisterResult);
     }
 
-    public Task<LoginResult> LoginAsync(string email, string password, CancellationToken cancellationToken)
+    public Task<LoginResponse> LoginAsync(string email, string password, CancellationToken cancellationToken)
     {
         Calls++;
-        return Task.FromResult(LoginResult);
+        return Task.FromResult(new LoginResponse(
+            LoginResult,
+            LoginResult == LoginResult.Success ? new SessionToken(Tokens.For("Ana Souza"), TimeSpan.FromHours(1)) : null));
     }
 }

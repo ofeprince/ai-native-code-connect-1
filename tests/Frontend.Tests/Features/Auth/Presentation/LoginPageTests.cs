@@ -10,14 +10,12 @@ namespace Frontend.Tests.Features.Auth.Presentation;
 public class LoginPageTests(WebApplicationFactory<Program> factory)
     : IClassFixture<WebApplicationFactory<Program>>
 {
-    [Theory]
-    [InlineData("/")]
-    [InlineData("/login")]
-    public async Task Get_renders_the_login_form_inside_the_auth_layout(string url)
+    [Fact]
+    public async Task Get_renders_the_login_form_inside_the_auth_layout()
     {
         var client = factory.CreateClient();
 
-        var html = await client.GetStringAsync(url);
+        var html = await client.GetStringAsync("/login");
 
         Assert.Contains("class=\"auth-card\"", html);
         Assert.Contains("/images/auth/login", html);
@@ -109,15 +107,6 @@ public class LoginPageTests(WebApplicationFactory<Program> factory)
         var html = await PostAsync(Credentials(), result);
 
         Assert.Contains("class=\"auth-status auth-status--error\" role=\"alert\"", html);
-    }
-
-    [Fact]
-    public async Task Success_is_announced_politely()
-    {
-        var html = await PostAsync(Credentials());
-
-        Assert.Contains("class=\"auth-status\" role=\"status\"", html);
-        Assert.DoesNotContain("role=\"alert\"", html);
     }
 
     [Fact]

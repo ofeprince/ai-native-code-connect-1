@@ -1,0 +1,83 @@
+@model PostCard
+@{
+    var post = Model.Post;
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var address = $"/posts/{post.Id}";
+    var image = post.ThumbnailVersion is null ? null : $"{address}/thumbnail?v={post.ThumbnailVersion}";
+    var likes = post.Likes == 1 ? "1 curtida" : $"{post.Likes} curtidas";
+    var comments = post.Comments == 1 ? "1 comentário" : $"{post.Comments} comentários";
+}
+<article class="card @(Model.IsDetails ? "card--details" : null)" id="post-@post.Id">
+    <div class="card-media">
+        @if (image is null)
+        {
+            <img src="~/images/posts/placeholder.svg" alt="" width="480" height="270" loading="@(Model.Priority ? "eager" : "lazy")" />
+        }
+        else
+        {
+            <img src="/posts/@post.Id/thumbnail?width=480&v=@post.ThumbnailVersion"
+                 srcset="/posts/@post.Id/thumbnail?width=480&v=@post.ThumbnailVersion 480w, /posts/@post.Id/thumbnail?width=960&v=@post.ThumbnailVersion 960w"
+                 sizes="@(Model.IsDetails ? "(min-width: 1024px) 948px, 90vw" : "(min-width: 1024px) 440px, 90vw")"
+                 alt="Imagem do projeto @post.Title" width="480" height="270" data-fallback
+                 fetchpriority="@(Model.Priority ? "high" : null)" loading="@(Model.Priority ? "eager" : "lazy")" />
+        }
+    </div>
+    <div class="card-body">
+        @if (Model.IsDetails)
+        {
+            <h1 class="card-title">@post.Title</h1>
+        }
+        else
+        {
+            <h2 class="card-title"><a href="@address">@post.Title</a></h2>
+        }
+        <p>@post.Description</p>
+        @if (post.Tags.Count > 0)
+        {
+            <ul class="tags" aria-label="Tags">
+                @foreach (var tag in post.Tags)
+                {
+                    <li>@tag</li>
+                }
+            </ul>
+        }
+        <div class="card-footer">
+            <div class="actions">
+                @if (signedIn)
+                {
+                    <form method="post" asp-page-handler="Like">
+                        <input type="hidden" name="id" value="@post.Id" />
+                        <input type="hidden" name="liked" value="@(post.LikedByMe ? "false" : "true")" />
+                        <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                        <button type="submit" class="action" aria-pressed="@(post.LikedByMe ? "true" : "false")">
+                            <partial name="/Shared/_Icon.cshtml" model='"code"' />
+                            <span aria-hidden="true">@post.Likes</span>
+                            <span class="visually-hidden">Curtir @post.Title (@likes)</span>
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    <span class="action">
+                        <partial name="/Shared/_Icon.cshtml" model='"code"' />
+                        <span aria-hidden="true">@post.Likes</span>
+                        <span class="visually-hidden">@likes</span>
+                    </span>
+                }
+                <button type="button" class="action" data-share="@address" hidden>
+                    <partial name="/Shared/_Icon.cshtml" model='"share"' />
+                    <span class="visually-hidden">Copiar link de @post.Title</span>
+                </button>
+                <a class="action" href="@address#comentarios">
+                    <partial name="/Shared/_Icon.cshtml" model='"chat"' />
+                    <span aria-hidden="true">@post.Comments</span>
+                    <span class="visually-hidden">@comments em @post.Title</span>
+                </a>
+            </div>
+            <div class="author">
+                <span class="avatar" aria-hidden="true">@PostFormat.Initials(post.AuthorName)</span>
+                <span><span class="visually-hidden">Publicado por </span>@post.AuthorName</span>
+            </div>
+        </div>
+    </div>
+</article>

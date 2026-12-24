@@ -12,7 +12,7 @@ public static class OpenApiSetup
 
     private const string Description =
         """
-        API REST de cadastro, login e monitoramento.
+        API REST de cadastro, login, posts e monitoramento.
 
         **Como autenticar**
 

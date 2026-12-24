@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Backend.Features.Auth.Application;
 using Backend.Features.Auth.Infrastructure;
+using Backend.Shared.Postgres;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
@@ -14,13 +15,10 @@ public static class AuthModule
     public static IServiceCollection AddAuthFeature(this IServiceCollection services)
     {
         services.TryAddSingleton(TimeProvider.System);
-        services.AddHealthChecks()
-            .AddCheck<AuthDatabaseHealthCheck>("auth-database", timeout: TimeSpan.FromSeconds(5));
+        services.AddDomainDatabase("Auth", connectionString => new AuthDatabase(connectionString));
         services.AddJwtAuthentication();
 
         return services
-            .AddSingleton(provider => new AuthDatabase(ConnectionString(provider.GetRequiredService<IConfiguration>())))
-            .AddHostedService<AuthDatabaseInitializer>()
             .AddSingleton<IUserRepository, PostgresUserRepository>()
             .AddSingleton<IPasswordHasher, PasswordHasher>()
             .AddSingleton<ITokenIssuer, JwtTokenIssuer>()
@@ -28,14 +26,6 @@ public static class AuthModule
             .AddScoped<AuthenticateUser>()
             .AddScoped<GetUser>();
     }
-
-    // The value holds the database password, so it is never part of an error message.
-    private static string ConnectionString(IConfiguration configuration) =>
-        configuration.GetConnectionString("Auth") is { Length: > 0 } connectionString
-            ? connectionString
-            : throw new InvalidOperationException(
-                "Configure 'ConnectionStrings:Auth' " +
-                "(environment variable 'ConnectionStrings__Auth' or user-secrets).");
 
     private static void AddJwtAuthentication(this IServiceCollection services)
     {

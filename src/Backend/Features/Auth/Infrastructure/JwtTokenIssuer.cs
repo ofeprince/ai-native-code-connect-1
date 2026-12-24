@@ -1,6 +1,7 @@
 using System.Text;
 using Backend.Features.Auth.Application;
 using Backend.Features.Auth.Domain;
+using Backend.Shared.Identity;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
@@ -26,10 +27,11 @@ public sealed class JwtTokenIssuer(IOptions<JwtSettings> options, TimeProvider t
             IssuedAt = now.UtcDateTime,
             NotBefore = now.UtcDateTime,
             Expires = expiresAt.UtcDateTime,
-            // No name or email: anyone holding the token can read its content.
+            // Anyone holding the token can read it: only the display name goes in, never the email.
             Claims = new Dictionary<string, object>
             {
-                [JwtRegisteredClaimNames.Sub] = user.Id.ToString(),
+                [IdentityClaims.Id] = user.Id.ToString(),
+                [IdentityClaims.Name] = user.Name,
                 [JwtRegisteredClaimNames.Jti] = Guid.NewGuid().ToString(),
             },
             SigningCredentials = new SigningCredentials(CreateKey(settings.SigningKey), Algorithm),

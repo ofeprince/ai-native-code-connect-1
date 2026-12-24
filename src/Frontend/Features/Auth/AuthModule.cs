@@ -1,6 +1,7 @@
 using Frontend.Features.Auth.Application;
 using Frontend.Features.Auth.Infrastructure;
-using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Frontend.Features.Auth;
 
@@ -16,7 +17,29 @@ public static class AuthModule
             client.Timeout = TimeSpan.FromSeconds(10);
         });
 
-        return services.Configure<RazorPagesOptions>(options =>
-            options.Conventions.AddPageRoute("/Auth/Presentation/Login", ""));
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddHttpContextAccessor();
+        services.AddMemoryCache();
+        services.AddSingleton<ITicketStore, SessionTicketStore>();
+        services.AddScoped<IUserSession, CookieUserSession>();
+
+        services
+            .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+            .AddCookie(options =>
+            {
+                options.Cookie.Name = "codeconnect.session";
+                options.Cookie.HttpOnly = true;
+                options.Cookie.SameSite = SameSiteMode.Lax;
+                options.Cookie.IsEssential = true;
+                options.LoginPath = "/login";
+                options.ReturnUrlParameter = "returnUrl";
+                options.SlidingExpiration = false;
+            });
+        services
+            .AddOptions<CookieAuthenticationOptions>(CookieAuthenticationDefaults.AuthenticationScheme)
+            .Configure<ITicketStore>((options, store) => options.SessionStore = store);
+        services.AddAuthorization();
+
+        return services;
     }
 }

@@ -6,5 +6,8 @@ services:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
 
   backend:
+    environment:
+      # Sample posts, for development only.
+      Posts__Seed: "true"
     ports:
       - "127.0.0.1:${BACKEND_PORT:-5202}:8080"

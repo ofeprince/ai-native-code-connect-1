@@ -12,7 +12,8 @@ public class HealthEndpointTests(WebApplicationFactory<Program> factory)
     : IClassFixture<WebApplicationFactory<Program>>
 {
     private readonly WebApplicationFactory<Program> _factory = factory
-        .WithWebHostBuilder(host => host.UseSetting("ConnectionStrings:Auth", TestDatabase.Create()));
+        .WithWebHostBuilder(host => host.UseSetting("ConnectionStrings:Auth", TestDatabase.Create())
+        .UseSetting("ConnectionStrings:Posts", TestDatabase.Create()));
 
     [Fact]
     public async Task Healthy_api_returns_200_with_each_check()
@@ -23,9 +24,9 @@ public class HealthEndpointTests(WebApplicationFactory<Program> factory)
         Assert.True(response.Headers.CacheControl?.NoStore);
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         Assert.Equal("Healthy", body.RootElement.GetProperty("status").GetString());
-        var check = Assert.Single(body.RootElement.GetProperty("checks").EnumerateArray());
-        Assert.Equal("auth-database", check.GetProperty("name").GetString());
-        Assert.Equal("Healthy", check.GetProperty("status").GetString());
+        var checks = body.RootElement.GetProperty("checks").EnumerateArray().ToList();
+        Assert.Equal(["auth-database", "posts-database"], checks.Select(check => check.GetProperty("name").GetString()).Order());
+        Assert.All(checks, check => Assert.Equal("Healthy", check.GetProperty("status").GetString()));
     }
 
     [Fact]

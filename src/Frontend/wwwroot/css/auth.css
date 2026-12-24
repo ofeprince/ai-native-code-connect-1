@@ -51,55 +51,10 @@
     font-size: 22px;
 }
 
-.auth-form,
-.auth-field {
+.auth-form {
     display: flex;
     flex-direction: column;
-}
-
-.auth-form {
     gap: 16px;
-}
-
-.auth-field {
-    gap: 4px;
-    font-size: 18px;
-}
-
-.auth-field input {
-    width: 100%;
-    min-height: 40px;
-    padding: 8px 16px;
-    /* Invisible by default, but drawn by forced-colors (high contrast) modes. */
-    border: 2px solid transparent;
-    border-radius: 4px;
-    background: var(--color-field);
-    color: var(--color-background);
-    font: inherit;
-    font-size: 15px;
-}
-
-.auth-field input::placeholder {
-    color: var(--color-surface);
-}
-
-.auth-field input[aria-invalid="true"] {
-    border-color: var(--color-error);
-}
-
-.auth-hint {
-    margin: 0;
-    color: var(--color-text-muted);
-    font-size: 14px;
-}
-
-.auth-error {
-    color: var(--color-error);
-    font-size: 14px;
-}
-
-.auth-error:empty {
-    display: none;
 }
 
 .auth-options {

@@ -12,7 +12,9 @@ public sealed class AuthDatabaseConfigurationTests : IDisposable
     [Fact]
     public void Api_does_not_start_without_a_connection_string()
     {
-        using var factory = _factory.WithWebHostBuilder(host => host.UseSetting("ConnectionStrings:Auth", ""));
+        using var factory = _factory.WithWebHostBuilder(host => host
+            .UseSetting("ConnectionStrings:Posts", "Host=localhost")
+            .UseSetting("ConnectionStrings:Auth", ""));
 
         var exception = Assert.Throws<InvalidOperationException>(() => factory.CreateClient());
 

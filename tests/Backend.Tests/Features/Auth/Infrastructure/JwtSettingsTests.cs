@@ -16,6 +16,7 @@ public sealed class JwtSettingsTests : IDisposable
         _factory.WithWebHostBuilder(host => host
             .UseEnvironment("Production")
             .UseSetting("ConnectionStrings:Auth", TestDatabase.Create())
+            .UseSetting("ConnectionStrings:Posts", TestDatabase.Create())
             .UseSetting("Auth:Jwt:SigningKey", signingKey));
 
     [Theory]

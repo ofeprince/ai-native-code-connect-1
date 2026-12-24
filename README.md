@@ -54,11 +54,16 @@ Sem Docker para a aplicação, a API precisa de um PostgreSQL. O do compose serv
 ```sh
 docker compose up -d --wait postgres
 dotnet user-secrets --project src/Backend set "ConnectionStrings:Auth" "Host=localhost;Port=5432;Database=ainativecodeconnect;Username=app;Password=<POSTGRES_PASSWORD do .env>"
+dotnet user-secrets --project src/Backend set "ConnectionStrings:Posts" "Host=localhost;Port=5432;Database=ainativecodeconnect;Username=app;Password=<POSTGRES_PASSWORD do .env>"
 dotnet run --project src/Backend   # http://localhost:5202
 ```
 
 A connection string contém a senha: use user-secrets ou a variável de ambiente `ConnectionStrings__Auth`,
-nunca o `appsettings.json`. A API cria o schema `auth` ao iniciar e não sobe sem o banco.
+nunca o `appsettings.json`. A API cria os schemas `auth` e `posts` ao iniciar e não sobe sem o banco.
+
+Em Development (e no Compose de desenvolvimento), `Posts:Seed` cria 12 posts de exemplo, com autores fictícios.
+Depois, suba o frontend com `dotnet run --project src/Frontend` (<http://localhost:5087>): visitantes leem o feed;
+com login é possível publicar, curtir e comentar.
 
 Os testes (`dotnet test AiNativeCodeConnect.slnx`) exigem o Docker em execução:
 eles sobem um PostgreSQL descartável e não usam o seu banco.
@@ -75,6 +80,14 @@ Em Development, a documentação fica em <http://localhost:5202/swagger>. Em out
 | `POST /api/sessions` | público; retorna o token JWT |
 | `GET /api/users/{id}` | token JWT do próprio usuário |
 | `GET /api/health` | público; `200` disponível, `503` indisponível |
+| `GET /api/posts?search=&tags=&sort=&page=&pageSize=` | público |
+| `GET /api/posts/{id}` | público |
+| `POST /api/posts` (`multipart/form-data`) | token JWT |
+| `GET /api/posts/{id}/thumbnail?width=480` | público |
+| `PUT` / `DELETE /api/posts/{id}/likes/me` | token JWT |
+| `GET /api/posts/{id}/comments` | público |
+| `POST /api/posts/{id}/comments` | token JWT |
+| `GET /api/tags` | público |
 
 Para acessar um endpoint protegido, envie `Authorization: Bearer <accessToken>`.
 No Swagger, clique em **Authorize** e cole só o token.

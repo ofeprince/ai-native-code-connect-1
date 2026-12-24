@@ -1,0 +1,86 @@
+@page "/feed"
+@model FeedModel
+@{
+    Layout = "/Shared/_AppLayout.cshtml";
+    ViewData["Title"] = "Feed";
+    ViewData["Description"] = "Veja, pesquise e filtre os projetos publicados pela comunidade do Code Connect.";
+    ViewData["Nav"] = "feed";
+    var returnUrl = Model.FeedUrl(Model.Filter);
+}
+
+<h1 class="visually-hidden">Feed de projetos</h1>
+
+<form method="get" action="/feed" role="search" class="search">
+    <div class="search-row">
+        <div class="field search-box">
+            <label for="search">Pesquisar</label>
+            <div class="search-input">
+                <partial name="/Shared/_Icon.cshtml" model='"search"' />
+                <input type="search" id="search" name="search" value="@Model.Filter.Search" maxlength="100"
+                       placeholder="Digite o que você procura" />
+            </div>
+        </div>
+        <button type="submit" class="button">Buscar</button>
+    </div>
+    @if (Model.Filter.Popular)
+    {
+        <input type="hidden" name="sort" value="popular" />
+    }
+    @if (Model.Tags.Count > 0)
+    {
+        <fieldset class="filters">
+            <legend>Filtrar por tags (aplique com Buscar)</legend>
+            @foreach (var tag in Model.Tags)
+            {
+                <label class="chip">
+                    <input type="checkbox" name="tags" value="@tag" checked="@Model.Filter.HasTag(tag)" />
+                    <span>@tag</span>
+                </label>
+            }
+            @if (Model.Filter.IsFiltered)
+            {
+                <a class="clear" href="/feed">Limpar tudo</a>
+            }
+        </fieldset>
+    }
+</form>
+
+<nav class="tabs" aria-label="Ordenação">
+    <a href="@Model.FeedUrl(Model.Filter with { Popular = false, Page = 1 })" aria-current="@(Model.Filter.Popular ? null : "page")">Recentes</a>
+    <a href="@Model.FeedUrl(Model.Filter with { Popular = true, Page = 1 })" aria-current="@(Model.Filter.Popular ? "page" : null)">Populares</a>
+</nav>
+
+@if (Model.Posts is null)
+{
+    <p class="notice" role="alert">Não foi possível carregar os posts. Tente novamente mais tarde.</p>
+}
+else if (Model.Posts.Items.Count == 0)
+{
+    <p class="notice" role="status">Nenhum post encontrado.</p>
+}
+else
+{
+    <ul class="cards">
+        @for (var index = 0; index < Model.Posts.Items.Count; index++)
+        {
+            <li>
+                <partial name="/Features/Posts/Presentation/_PostCard.cshtml" model="new PostCard(Model.Posts.Items[index], returnUrl, index == 0)" />
+            </li>
+        }
+    </ul>
+
+    if (Model.Posts.PageCount > 1)
+    {
+        <nav class="pagination" aria-label="Paginação">
+            @if (Model.Filter.Page > 1)
+            {
+                <a class="button" href="@Model.FeedUrl(Model.Filter with { Page = Model.Filter.Page - 1 })">Anterior</a>
+            }
+            <span>Página @Model.Filter.Page de @Model.Posts.PageCount</span>
+            @if (Model.Filter.Page < Model.Posts.PageCount)
+            {
+                <a class="button" href="@Model.FeedUrl(Model.Filter with { Page = Model.Filter.Page + 1 })">Próxima</a>
+            }
+        </nav>
+    }
+}

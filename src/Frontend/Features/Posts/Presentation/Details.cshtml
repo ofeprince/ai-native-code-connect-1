@@ -1,0 +1,60 @@
+@page "/posts/{id:guid}"
+@model DetailsModel
+@{
+    Layout = "/Shared/_AppLayout.cshtml";
+    ViewData["Title"] = Model.Post?.Title ?? "Post";
+    ViewData["Description"] = Model.Post is null
+        ? "Projeto publicado no Code Connect, com seus comentários."
+        : $"{Model.Post.Title}: projeto publicado por {Model.Post.AuthorName} no Code Connect.";
+}
+
+@if (Model.Post is null)
+{
+    <h1>Post</h1>
+    <p class="notice" role="alert">Não foi possível carregar o post. Tente novamente mais tarde.</p>
+}
+else
+{
+    <partial name="/Features/Posts/Presentation/_PostCard.cshtml" model='new PostCard(Model.Post, $"/posts/{Model.Post.Id}", true, true)' />
+
+    <section class="comments" id="comentarios" aria-labelledby="comments-title">
+        <h2 id="comments-title">Comentários</h2>
+        @if (Model.Comments is null)
+        {
+            <p role="alert">Não foi possível carregar os comentários.</p>
+        }
+        else if (Model.Comments.Count == 0)
+        {
+            <p>Ainda não há comentários.</p>
+        }
+        else
+        {
+            <ul>
+                @foreach (var comment in Model.Comments)
+                {
+                    <li>
+                        <span class="avatar" aria-hidden="true">@PostFormat.Initials(comment.AuthorName)</span>
+                        <p><strong>@comment.AuthorName</strong> @comment.Body</p>
+                    </li>
+                }
+            </ul>
+        }
+
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <form method="post" asp-page-handler="Comment" class="comment-form" novalidate>
+                <div class="field">
+                    <label asp-for="Comment.Body"></label>
+                    <span id="comment-hint" class="hint">Obrigatório, com até 500 caracteres.</span>
+                    <textarea asp-for="Comment.Body" rows="3" maxlength="500" aria-describedby="comment-hint"></textarea>
+                    <span asp-validation-for="Comment.Body" class="error" role="alert"></span>
+                </div>
+                <button type="submit" class="button button--primary">Comentar</button>
+            </form>
+        }
+        else
+        {
+            <p class="comment-form"><a href="/login?returnUrl=@Uri.EscapeDataString($"/posts/{Model.Post.Id}")">Entre para comentar</a></p>
+        }
+    </section>
+}

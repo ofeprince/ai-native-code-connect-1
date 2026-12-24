@@ -13,7 +13,8 @@ public class OpenApiTests(WebApplicationFactory<Program> factory)
     private const string DocumentUrl = "/swagger/v1/swagger.json";
 
     private readonly WebApplicationFactory<Program> _factory = factory
-        .WithWebHostBuilder(host => host.UseSetting("ConnectionStrings:Auth", TestDatabase.Create()));
+        .WithWebHostBuilder(host => host.UseSetting("ConnectionStrings:Auth", TestDatabase.Create())
+            .UseSetting("ConnectionStrings:Posts", TestDatabase.Create()));
 
     private async Task<JsonElement> DocumentAsync() =>
         JsonDocument.Parse(await _factory.CreateClient().GetStringAsync(DocumentUrl)).RootElement;
@@ -23,6 +24,15 @@ public class OpenApiTests(WebApplicationFactory<Program> factory)
     [InlineData("/api/sessions", "post", "200,400,401")]
     [InlineData("/api/users/{id}", "get", "200,401,403,404")]
     [InlineData("/api/health", "get", "200,503")]
+    [InlineData("/api/posts", "get", "200,400")]
+    [InlineData("/api/posts", "post", "201,400,401,413")]
+    [InlineData("/api/posts/{id}", "get", "200,404")]
+    [InlineData("/api/posts/{id}/thumbnail", "get", "200,304,404")]
+    [InlineData("/api/posts/{id}/likes/me", "put", "204,401,404")]
+    [InlineData("/api/posts/{id}/likes/me", "delete", "204,401,404")]
+    [InlineData("/api/posts/{id}/comments", "get", "200,404")]
+    [InlineData("/api/posts/{id}/comments", "post", "201,400,401,404")]
+    [InlineData("/api/tags", "get", "200")]
     public async Task Every_endpoint_is_described_with_its_responses(string path, string method, string statuses)
     {
         var operation = (await DocumentAsync()).GetProperty("paths").GetProperty(path).GetProperty(method);
@@ -35,7 +45,7 @@ public class OpenApiTests(WebApplicationFactory<Program> factory)
     }
 
     [Fact]
-    public async Task Only_the_protected_endpoint_requires_a_bearer_token()
+    public async Task Only_the_protected_endpoints_require_a_bearer_token()
     {
         var document = await DocumentAsync();
 
@@ -47,7 +57,15 @@ public class OpenApiTests(WebApplicationFactory<Program> factory)
             where operation.Value.TryGetProperty("security", out var security)
                 && security.EnumerateArray().Any(item => item.TryGetProperty("Bearer", out _))
             select $"{operation.Name} {path.Name}";
-        Assert.Equal(["get /api/users/{id}"], secured);
+        Assert.Equal(
+            [
+                "delete /api/posts/{id}/likes/me",
+                "get /api/users/{id}",
+                "post /api/posts",
+                "post /api/posts/{id}/comments",
+                "put /api/posts/{id}/likes/me",
+            ],
+            secured.Order(StringComparer.Ordinal));
     }
 
     [Fact]
@@ -58,7 +76,7 @@ public class OpenApiTests(WebApplicationFactory<Program> factory)
         Assert.NotEmpty(document.GetProperty("info").GetProperty("title").GetString()!);
         Assert.NotEmpty(document.GetProperty("info").GetProperty("description").GetString()!);
         var tags = document.GetProperty("tags").EnumerateArray().ToList();
-        Assert.Equal(["Saúde", "Sessões", "Usuários"], tags.Select(tag => tag.GetProperty("name").GetString()).Order());
+        Assert.Equal(["Comentários", "Curtidas", "Posts", "Saúde", "Sessões", "Tags", "Usuários"], tags.Select(tag => tag.GetProperty("name").GetString()).Order());
         Assert.All(tags, tag => Assert.NotEmpty(tag.GetProperty("description").GetString()!));
     }
 

@@ -14,7 +14,7 @@ A .NET 10 solution (`AiNativeCodeConnect.slnx`, the XML-based `.slnx` solution f
 - `src/Backend` — REST API with controllers. Dev URLs `http://localhost:5202` / `https://localhost:7009`
 - `src/Frontend` — Razor Pages app. Dev URLs `http://localhost:5087` / `https://localhost:7034`
 
-The backend has the `Auth` and `Health` features; the frontend has `Auth` and calls the backend over HTTP (`Backend:BaseUrl`). Tests live in `tests/Backend.Tests` and `tests/Frontend.Tests`; there are no shared libraries. When extending them, follow the target stack described below (controllers in the backend, Razor Pages in the frontend), not the minimal-API scaffold.
+The backend has the `Auth`, `Posts` and `Health` features; the frontend has `Auth` and `Posts` and calls the backend over HTTP (`Backend:BaseUrl`). Tests live in `tests/Backend.Tests` and `tests/Frontend.Tests`; there are no shared libraries, only the `Shared/` folder of each project (see Shared concepts). When extending them, follow the target stack described below (controllers in the backend, Razor Pages in the frontend), not the minimal-API scaffold.
 
 `global.json` pins SDK `10.0.405` with `rollForward: latestFeature`, so you need a .NET 10 SDK installed.
 
@@ -39,7 +39,10 @@ npx lighthouse http://localhost:5087/login --view --preset=desktop # audit a pag
 
 - PostgreSQL, accessed with Dapper + Npgsql. Each domain owns its own schema (e.g. `auth`) and its own `ConnectionStrings:<Domain>`.
 - The connection string is a secret: user-secrets or environment variables, never `appsettings*.json`. Docker Compose reads secrets from `.env`, which is never committed; document new variables in `.env.example` without values.
+- A new domain database extends `Shared/Postgres/PostgresDatabase` and is registered with `AddDomainDatabase`, which also adds its initializer and health check.
 - Tables are created at startup with idempotent SQL. There is no migration tool yet: changing an existing table requires introducing one first.
+- Images are resized and re-encoded to WebP before being stored, in their own table (`STORAGE EXTERNAL`), so listing queries never read the bytes. They are served with an `ETag` and a versioned address.
+- Sample data is created only when `Posts:Seed` is `true` (Development and `compose.override.yaml`). It never creates user accounts.
 - Tests that touch the database use `TestDatabase.Create()` (Testcontainers), never a developer's or shared database.
 - `docker compose down -v` deletes the database volume: never run it without asking the user.
 
@@ -63,10 +66,19 @@ The frontend follows the same idea: `src/Frontend/Features/<Domain>/` holds that
 
 Rules:
 
-- **Domains don't mix.** A domain must not reference another domain's types, folders, database tables or services. Each domain has its own Infrastructure, Presentation, etc. If two domains seem to need the same thing, stop and raise it with the user instead of reaching across slices.
+- **Domains don't mix.** A domain must not reference another domain's types, folders, database tables or services. Each domain has its own Infrastructure, Presentation, etc. What two or more domains need goes to `Shared/` (see below), never reached across slices.
 - **Dependency direction inside a slice:** `Presentation` → `Application` → `Domain`; `Infrastructure` implements interfaces declared in `Application`/`Domain`. `Domain` depends on nothing else.
 - New features start by creating a new folder under `Features/<Domain>/` with its own layers and module registration; `Program.cs` only calls the module's extension method.
-- Only truly cross-cutting, domain-agnostic plumbing (e.g. error-handling middleware, logging setup) may live outside `Features/`.
+- Only truly cross-cutting plumbing (e.g. error-handling middleware, logging setup) and shared concepts may live outside `Features/`.
+
+### Shared concepts (`Shared/<Concept>/`)
+
+The goal is to never duplicate tables or entities across domains.
+
+- A concept goes to `Shared/<Concept>/` only when two or more domains need it. Today: `Shared/Identity` (who is making the request), `Shared/Postgres` (database base class, initializer and health check) and, in the frontend, `Shared/` layouts, menu, icons and tag helpers.
+- Each table or entity has exactly **one owner**. Users live only in `auth.users`; other domains keep the user id, plus the display name taken from the token when the record was created (no foreign key, no lookup, no authors table).
+- `Features/` may depend on `Shared/`; `Shared/` never depends on a feature.
+- Before creating a table or entity that resembles an existing one, stop and raise it with the user.
 
 ## Backend (`src/Backend`)
 
@@ -81,9 +93,18 @@ Rules:
 ## Frontend (`src/Frontend`)
 
 - Use **Razor Pages** (`AddRazorPages()` / `MapRazorPages()`), not MVC views or Blazor. Since pages are organized per domain, configure the pages root accordingly (e.g. `options.RootDirectory = "/Features"`).
+- `page` is reserved by Razor Pages: do not use it as a query parameter or handler argument.
 - Keep `PageModel`s thin; put logic in testable services in the domain's `Application/` folder.
 - **TDD is required for essential components and methods** (PageModel handlers, page services, view-model logic, API clients, validation). Write the failing test first, make it pass, then refactor. Don't add or change essential behavior without a test covering it.
 - Frontend tests go in a dedicated test project (e.g. `tests/Frontend.Tests`), mirroring the `Features/<Domain>/` structure, added to the solution under a `/tests/` folder.
+
+## Authentication and session
+
+- The backend issues a JWT with `sub` and `name` only — never the email or other personal data, since anyone holding the token can read it. Endpoints read it through `UserIdentity.From(User)`.
+- The frontend keeps a **server-side session** (`SessionTicketStore`, in memory) for signed in users. The cookie is `HttpOnly`, `SameSite=Lax` and carries only the session key; the token never reaches the browser. The session expires with the token, and logging out (`POST /logout`) removes it.
+- Restarting the frontend signs everyone out; running more than one instance requires a distributed ticket store and persisted data protection keys.
+- Calls to the backend get the token from `AccessTokenHandler` (`Shared/Identity`). A `401` ends the session.
+- Visitors can read; anything that changes data requires login. `returnUrl` is followed only when local.
 
 ## Accessibility and Lighthouse (required)
 
@@ -92,9 +113,12 @@ Every page and component must conform to **WCAG 2.2 level AA** and score in Ligh
 Markup and behavior:
 - Semantic HTML first (one `<main>`, one `<h1>`, real buttons, links, lists and labels); add ARIA only where HTML can't express it. Keep `lang="pt-BR"` and never disable zoom.
 - Every input has a visible `<label>` and `autocomplete` when applicable. Say which fields are required and explain format rules *before* the user submits.
+- Use the `.field`, `.hint` and `.error` classes of `site.css` for form fields, and `Shared/_AppLayout.cshtml` for screens with the menu.
 - Bind form fields with `asp-for` and errors with `asp-validation-for`: the tag helpers in `src/Frontend/Shared/TagHelpers/` add `required`, `aria-invalid`, `aria-describedby` and focus on the first invalid field. Add hints with `aria-describedby` on the input.
 - Announce failures with `role="alert"` and success with `role="status"`. Color is never the only cue.
 - Everything works with the keyboard, in a logical order, with a visible focus indicator.
+- Search and filters are a `GET` form applied by the backend only when submitted; never filter as the user types.
+- Controls that need JavaScript start `hidden` and are revealed by the script (`wwwroot/js/app.js`).
 - No `href="#"` or controls that do nothing. A feature that doesn't exist yet is plain text marked "(em breve)".
 - Informative images have a descriptive `alt`; decorative ones have `alt=""` or `aria-hidden="true"`.
 

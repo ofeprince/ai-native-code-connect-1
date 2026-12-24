@@ -1,0 +1,29 @@
+@*
+    Screens with the side menu. Each page provides ViewData["Title"], ViewData["Description"]
+    and optionally ViewData["Nav"] ("feed" or "publish") to mark the current menu entry.
+*@
+@{
+    Layout = "/Shared/_Layout.cshtml";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
+    <script src="~/js/app.js" asp-append-version="true" defer></script>
+}
+
+<div class="app">
+    <partial name="/Shared/_Menu.cshtml" />
+
+    <main class="app-main">
+        @if (TempData["FlashMessage"] is string message)
+        {
+            <p class="notice" role="status">@message</p>
+        }
+        @if (TempData["FlashError"] is string error)
+        {
+            <p class="notice" role="alert">@error</p>
+        }
+        @RenderBody()
+        <p id="announcer" class="notice" role="status"></p>
+    </main>
+</div>

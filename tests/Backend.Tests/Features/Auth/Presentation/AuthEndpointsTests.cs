@@ -21,6 +21,7 @@ public class AuthEndpointsTests(WebApplicationFactory<Program> factory)
     private readonly HttpClient _client = factory
         .WithWebHostBuilder(host => host
             .UseSetting("ConnectionStrings:Auth", TestDatabase.Create())
+            .UseSetting("ConnectionStrings:Posts", TestDatabase.Create())
             .UseSetting("Auth:Jwt:SigningKey", SigningKey))
         .CreateClient();
 

@@ -26,7 +26,7 @@ public sealed class JwtTokenIssuerTests
     }
 
     [Fact]
-    public void Token_identifies_the_user_without_personal_data()
+    public void Token_identifies_the_user_by_id_and_name_only()
     {
         var user = User.Create("Ana Souza", "ana@example.com", "hash");
 
@@ -38,7 +38,7 @@ public sealed class JwtTokenIssuerTests
         Assert.Equal("HS256", token.Alg);
         Assert.NotEmpty(token.Id);
         var payload = Encoding.UTF8.GetString(Microsoft.IdentityModel.Tokens.Base64UrlEncoder.DecodeBytes(token.EncodedPayload));
-        Assert.DoesNotContain("Ana", payload);
+        Assert.Equal("Ana Souza", token.GetClaim("name").Value);
         Assert.DoesNotContain("example.com", payload);
     }
 
