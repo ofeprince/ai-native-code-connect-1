@@ -14,7 +14,7 @@ A .NET 10 solution (`AiNativeCodeConnect.slnx`, the XML-based `.slnx` solution f
 - `src/Backend` — REST API with controllers. Dev URLs `http://localhost:5202` / `https://localhost:7009`
 - `src/Frontend` — Razor Pages app. Dev URLs `http://localhost:5087` / `https://localhost:7034`
 
-Both are currently empty "Hello World" scaffolds (`Program.cs` maps only `GET /` as a minimal API). They don't reference or call each other yet, and there are no shared libraries or test projects. When building them out, follow the target stack described below (controllers in the backend, Razor Pages in the frontend), not the minimal-API scaffold.
+The backend has the `Auth` and `Health` features; the frontend has `Auth` and calls the backend over HTTP (`Backend:BaseUrl`). Tests live in `tests/Backend.Tests` and `tests/Frontend.Tests`; there are no shared libraries. When extending them, follow the target stack described below (controllers in the backend, Razor Pages in the frontend), not the minimal-API scaffold.
 
 `global.json` pins SDK `10.0.405` with `rollForward: latestFeature`, so you need a .NET 10 SDK installed.
 
@@ -27,11 +27,21 @@ dotnet run --project src/Frontend                # run frontend
 dotnet run --project src/Backend --launch-profile https
 dotnet watch --project src/Backend               # hot reload
 dotnet format AiNativeCodeConnect.slnx           # format / lint
-dotnet test AiNativeCodeConnect.slnx             # run all tests (once test projects exist)
+dotnet test AiNativeCodeConnect.slnx             # run all tests (needs Docker running)
 dotnet test --filter "FullyQualifiedName~<Name>" # run a single test
+docker compose up -d --build --wait              # run the whole stack (needs .env, see .env.example)
+docker compose up -d --wait postgres             # only the database, for dotnet run
 npx lighthouse http://localhost:5087/login --view                  # audit a page (mobile)
 npx lighthouse http://localhost:5087/login --view --preset=desktop # audit a page (desktop)
 ```
+
+## Database and containers
+
+- PostgreSQL, accessed with Dapper + Npgsql. Each domain owns its own schema (e.g. `auth`) and its own `ConnectionStrings:<Domain>`.
+- The connection string is a secret: user-secrets or environment variables, never `appsettings*.json`. Docker Compose reads secrets from `.env`, which is never committed; document new variables in `.env.example` without values.
+- Tables are created at startup with idempotent SQL. There is no migration tool yet: changing an existing table requires introducing one first.
+- Tests that touch the database use `TestDatabase.Create()` (Testcontainers), never a developer's or shared database.
+- `docker compose down -v` deletes the database volume: never run it without asking the user.
 
 ## Architecture: Clean Architecture with Vertical Slices
 

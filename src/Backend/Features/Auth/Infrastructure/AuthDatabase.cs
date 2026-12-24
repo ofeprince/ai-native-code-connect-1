@@ -1,44 +1,41 @@
 using Dapper;
-using Microsoft.Data.Sqlite;
+using Npgsql;
 
 namespace Backend.Features.Auth.Infrastructure;
 
-/// <summary>
-/// In-memory SQLite database. It only exists while a connection is open,
-/// so one is kept open for as long as this instance lives.
-/// </summary>
-public sealed class AuthDatabase : IDisposable
+/// <summary>PostgreSQL database of the Auth domain. Its tables live in the <c>auth</c> schema.</summary>
+public sealed class AuthDatabase(string connectionString) : IAsyncDisposable, IDisposable
 {
-    private readonly string _connectionString;
-    private readonly SqliteConnection _keepAlive;
+    // The advisory lock serializes instances starting together: "IF NOT EXISTS" alone can still collide.
+    private const string CreateSchema =
+        """
+        SELECT pg_advisory_xact_lock(hashtext('auth.schema'));
 
-    public AuthDatabase(string name)
+        CREATE SCHEMA IF NOT EXISTS auth;
+
+        CREATE TABLE IF NOT EXISTS auth.users (
+            id uuid PRIMARY KEY,
+            name text NOT NULL,
+            email text NOT NULL UNIQUE,
+            password_hash text NOT NULL
+        );
+        """;
+
+    private readonly NpgsqlDataSource _dataSource = NpgsqlDataSource.Create(connectionString);
+
+    public ValueTask<NpgsqlConnection> OpenAsync(CancellationToken cancellationToken = default) =>
+        _dataSource.OpenConnectionAsync(cancellationToken);
+
+    public async Task CreateSchemaAsync(CancellationToken cancellationToken = default)
     {
-        _connectionString = new SqliteConnectionStringBuilder
-        {
-            DataSource = name,
-            Mode = SqliteOpenMode.Memory,
-            Cache = SqliteCacheMode.Shared,
-        }.ToString();
-
-        _keepAlive = Open();
-        _keepAlive.Execute(
-            """
-            CREATE TABLE IF NOT EXISTS Users (
-                Id TEXT PRIMARY KEY,
-                Name TEXT NOT NULL,
-                Email TEXT NOT NULL UNIQUE,
-                PasswordHash TEXT NOT NULL
-            )
-            """);
+        await using var connection = await OpenAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        await connection.ExecuteAsync(
+            new CommandDefinition(CreateSchema, transaction: transaction, cancellationToken: cancellationToken));
+        await transaction.CommitAsync(cancellationToken);
     }
 
-    public SqliteConnection Open()
-    {
-        var connection = new SqliteConnection(_connectionString);
-        connection.Open();
-        return connection;
-    }
+    public ValueTask DisposeAsync() => _dataSource.DisposeAsync();
 
-    public void Dispose() => _keepAlive.Dispose();
+    public void Dispose() => _dataSource.Dispose();
 }

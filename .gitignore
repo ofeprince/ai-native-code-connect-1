@@ -488,3 +488,8 @@ $RECYCLE.BIN/
 
 # Manual ignorable
 references/
+
+# Local secrets for Docker Compose
+.env
+.env.*
+!.env.example

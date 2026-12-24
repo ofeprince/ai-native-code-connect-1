@@ -1,0 +1,10 @@
+# Development only: exposes the database and the API to this machine,
+# so that "dotnet run" and database tools can reach them.
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+
+  backend:
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-5202}:8080"

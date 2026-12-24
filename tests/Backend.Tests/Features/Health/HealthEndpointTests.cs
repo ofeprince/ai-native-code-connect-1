@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using Backend.Tests.Shared;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -11,7 +12,7 @@ public class HealthEndpointTests(WebApplicationFactory<Program> factory)
     : IClassFixture<WebApplicationFactory<Program>>
 {
     private readonly WebApplicationFactory<Program> _factory = factory
-        .WithWebHostBuilder(host => host.UseSetting("Auth:DatabaseName", Guid.NewGuid().ToString()));
+        .WithWebHostBuilder(host => host.UseSetting("ConnectionStrings:Auth", TestDatabase.Create()));
 
     [Fact]
     public async Task Healthy_api_returns_200_with_each_check()

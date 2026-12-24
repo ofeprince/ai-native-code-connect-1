@@ -9,9 +9,9 @@ public sealed class AuthDatabaseHealthCheck(AuthDatabase database) : IHealthChec
         HealthCheckContext context,
         CancellationToken cancellationToken = default)
     {
-        await using var connection = database.Open();
-        await connection.ExecuteScalarAsync<long>(
-            new CommandDefinition("SELECT COUNT(*) FROM Users", cancellationToken: cancellationToken));
+        await using var connection = await database.OpenAsync(cancellationToken);
+        await connection.ExecuteScalarAsync<bool>(new CommandDefinition(
+            "SELECT EXISTS (SELECT 1 FROM auth.users)", cancellationToken: cancellationToken));
 
         return HealthCheckResult.Healthy();
     }

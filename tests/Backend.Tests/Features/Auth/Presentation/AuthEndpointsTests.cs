@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Backend.Tests.Shared;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -19,7 +20,7 @@ public class AuthEndpointsTests(WebApplicationFactory<Program> factory)
 
     private readonly HttpClient _client = factory
         .WithWebHostBuilder(host => host
-            .UseSetting("Auth:DatabaseName", Guid.NewGuid().ToString())
+            .UseSetting("ConnectionStrings:Auth", TestDatabase.Create())
             .UseSetting("Auth:Jwt:SigningKey", SigningKey))
         .CreateClient();
 

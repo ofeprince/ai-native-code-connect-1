@@ -1,0 +1,70 @@
+# Base definition, also meant for servers: docker compose -f compose.yaml up -d
+# In development, compose.override.yaml is loaded on top of it automatically.
+name: ai-native-code-connect
+
+services:
+  postgres:
+    image: postgres:19
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ainativecodeconnect}
+      POSTGRES_USER: ${POSTGRES_USER:-app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no arquivo .env (veja .env.example)}
+    volumes:
+      # From PostgreSQL 18 on, the volume goes here and not in .../data.
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      # Over TCP: the temporary server used during initialization only listens on the socket.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  backend:
+    image: ${IMAGE_REGISTRY:-ai-native-code-connect}/backend:${IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: src/Backend/Dockerfile
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Auth: >-
+        Host=postgres;Port=5432;
+        Database=${POSTGRES_DB:-ainativecodeconnect};
+        Username=${POSTGRES_USER:-app};
+        Password=${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no arquivo .env (veja .env.example)}
+      Auth__Jwt__SigningKey: ${JWT_SIGNING_KEY:?Defina JWT_SIGNING_KEY no arquivo .env (veja .env.example)}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/health"]
+      interval: 10s
+      timeout: 6s
+      retries: 3
+      start_period: 15s
+
+  frontend:
+    image: ${IMAGE_REGISTRY:-ai-native-code-connect}/frontend:${IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: src/Frontend/Dockerfile
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Backend__BaseUrl: http://backend:8080
+    ports:
+      - "${FRONTEND_BIND:-127.0.0.1}:${FRONTEND_PORT:-5087}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 6s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  postgres-data:

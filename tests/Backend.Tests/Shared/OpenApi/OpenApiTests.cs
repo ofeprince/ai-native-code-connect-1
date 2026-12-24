@@ -1,6 +1,7 @@
 using System.Net;
 using System.Security.Cryptography;
 using System.Text.Json;
+using Backend.Tests.Shared;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 
@@ -11,8 +12,11 @@ public class OpenApiTests(WebApplicationFactory<Program> factory)
 {
     private const string DocumentUrl = "/swagger/v1/swagger.json";
 
+    private readonly WebApplicationFactory<Program> _factory = factory
+        .WithWebHostBuilder(host => host.UseSetting("ConnectionStrings:Auth", TestDatabase.Create()));
+
     private async Task<JsonElement> DocumentAsync() =>
-        JsonDocument.Parse(await factory.CreateClient().GetStringAsync(DocumentUrl)).RootElement;
+        JsonDocument.Parse(await _factory.CreateClient().GetStringAsync(DocumentUrl)).RootElement;
 
     [Theory]
     [InlineData("/api/users", "post", "201,400,409")]
@@ -63,7 +67,7 @@ public class OpenApiTests(WebApplicationFactory<Program> factory)
     [InlineData(DocumentUrl)]
     public async Task Swagger_is_not_exposed_in_production(string url)
     {
-        using var production = factory.WithWebHostBuilder(host => host
+        using var production = _factory.WithWebHostBuilder(host => host
             .UseEnvironment("Production")
             .UseSetting("Auth:Jwt:SigningKey", Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))));
 

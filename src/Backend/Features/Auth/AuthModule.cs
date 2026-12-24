@@ -14,13 +14,14 @@ public static class AuthModule
     public static IServiceCollection AddAuthFeature(this IServiceCollection services)
     {
         services.TryAddSingleton(TimeProvider.System);
-        services.AddHealthChecks().AddCheck<AuthDatabaseHealthCheck>("auth-database");
+        services.AddHealthChecks()
+            .AddCheck<AuthDatabaseHealthCheck>("auth-database", timeout: TimeSpan.FromSeconds(5));
         services.AddJwtAuthentication();
 
         return services
-            .AddSingleton(provider => new AuthDatabase(
-                provider.GetRequiredService<IConfiguration>()["Auth:DatabaseName"] ?? "auth"))
-            .AddSingleton<IUserRepository, SqliteUserRepository>()
+            .AddSingleton(provider => new AuthDatabase(ConnectionString(provider.GetRequiredService<IConfiguration>())))
+            .AddHostedService<AuthDatabaseInitializer>()
+            .AddSingleton<IUserRepository, PostgresUserRepository>()
             .AddSingleton<IPasswordHasher, PasswordHasher>()
             .AddSingleton<ITokenIssuer, JwtTokenIssuer>()
             .AddScoped<RegisterUser>()
@@ -28,10 +29,17 @@ public static class AuthModule
             .AddScoped<GetUser>();
     }
 
+    // The value holds the database password, so it is never part of an error message.
+    private static string ConnectionString(IConfiguration configuration) =>
+        configuration.GetConnectionString("Auth") is { Length: > 0 } connectionString
+            ? connectionString
+            : throw new InvalidOperationException(
+                "Configure 'ConnectionStrings:Auth' " +
+                "(environment variable 'ConnectionStrings__Auth' or user-secrets).");
+
     private static void AddJwtAuthentication(this IServiceCollection services)
     {
-        // Used only in Development when no key is configured. Tokens stop being valid on restart,
-        // just like the users they belong to, since the database is in memory.
+        // Used only in Development when no key is configured. Tokens stop being valid on restart.
         var developmentKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(JwtSettings.MinimumKeyBytes));
 
         services

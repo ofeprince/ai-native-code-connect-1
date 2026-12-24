@@ -1,20 +1,21 @@
 using Backend.Features.Auth.Application;
 using Backend.Features.Auth.Infrastructure;
+using Backend.Tests.Shared;
 using Microsoft.Extensions.Options;
 
 namespace Backend.Tests.Features.Auth.Application;
 
-public sealed class AuthUseCasesTests : IDisposable
+public sealed class AuthUseCasesTests : IAsyncLifetime
 {
-    private readonly AuthDatabase _database = new(Guid.NewGuid().ToString());
-    private readonly SqliteUserRepository _users;
+    private readonly AuthDatabase _database = new(TestDatabase.Create());
+    private readonly PostgresUserRepository _users;
     private readonly PasswordHasher _hasher = new();
     private readonly RegisterUser _register;
     private readonly AuthenticateUser _authenticate;
 
     public AuthUseCasesTests()
     {
-        _users = new SqliteUserRepository(_database);
+        _users = new PostgresUserRepository(_database);
         _register = new RegisterUser(_users, _hasher);
         var tokens = new JwtTokenIssuer(
             Options.Create(new JwtSettings { SigningKey = new string('k', 32) }),
@@ -22,7 +23,9 @@ public sealed class AuthUseCasesTests : IDisposable
         _authenticate = new AuthenticateUser(_users, _hasher, tokens);
     }
 
-    public void Dispose() => _database.Dispose();
+    public Task InitializeAsync() => _database.CreateSchemaAsync();
+
+    public async Task DisposeAsync() => await _database.DisposeAsync();
 
     [Fact]
     public async Task Register_stores_a_hash_and_a_normalized_email()

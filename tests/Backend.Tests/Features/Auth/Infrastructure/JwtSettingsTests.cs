@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Backend.Tests.Shared;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Options;
@@ -14,7 +15,7 @@ public sealed class JwtSettingsTests : IDisposable
     private WebApplicationFactory<Program> Production(string signingKey) =>
         _factory.WithWebHostBuilder(host => host
             .UseEnvironment("Production")
-            .UseSetting("Auth:DatabaseName", Guid.NewGuid().ToString())
+            .UseSetting("ConnectionStrings:Auth", TestDatabase.Create())
             .UseSetting("Auth:Jwt:SigningKey", signingKey));
 
     [Theory]
