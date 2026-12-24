@@ -3,16 +3,19 @@
 @{
     Layout = "/Features/Auth/Presentation/Shared/_AuthLayout.cshtml";
     ViewData["Title"] = "Cadastro";
+    ViewData["Description"] = "Crie sua conta no Code Connect informando nome, email e senha.";
     ViewData["AuthCardClass"] = "auth-card--register";
-    ViewData["AuthImage"] = "~/images/auth/register.png";
+    ViewData["AuthImage"] = "~/images/auth/register.webp";
     ViewData["AuthImageAlt"] = "Pessoa de óculos diante de um computador, cercada por telas de outras pessoas. Logo do Code Connect.";
-    ViewData["AuthImageHeight"] = 675;
+    ViewData["AuthImageHeight"] = 683;
 }
 
 <h1 class="auth-title">Cadastro</h1>
 <p class="auth-subtitle">Olá! Preencha seus dados.</p>
 
 <form method="post" class="auth-form" novalidate>
+    <p class="auth-hint">Nome, email e senha são obrigatórios.</p>
+
     <div class="auth-field">
         <label asp-for="Input.Name"></label>
         <input asp-for="Input.Name" placeholder="Nome completo" autocomplete="name" />
@@ -27,7 +30,8 @@
 
     <div class="auth-field">
         <label asp-for="Input.Password"></label>
-        <input asp-for="Input.Password" placeholder="••••••" autocomplete="new-password" />
+        <input asp-for="Input.Password" placeholder="••••••" autocomplete="new-password" aria-describedby="password-hint" />
+        <span id="password-hint" class="auth-hint">Mínimo de 8 caracteres.</span>
         <span asp-validation-for="Input.Password" class="auth-error"></span>
     </div>
 
@@ -42,7 +46,7 @@
 
     @if (Model.StatusMessage is not null)
     {
-        <p class="auth-status" role="status">@Model.StatusMessage</p>
+        <p class="auth-status auth-status--error" role="alert">@Model.StatusMessage</p>
     }
 </form>
 

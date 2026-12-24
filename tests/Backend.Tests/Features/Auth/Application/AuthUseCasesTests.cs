@@ -1,5 +1,6 @@
 using Backend.Features.Auth.Application;
 using Backend.Features.Auth.Infrastructure;
+using Microsoft.Extensions.Options;
 
 namespace Backend.Tests.Features.Auth.Application;
 
@@ -15,7 +16,10 @@ public sealed class AuthUseCasesTests : IDisposable
     {
         _users = new SqliteUserRepository(_database);
         _register = new RegisterUser(_users, _hasher);
-        _authenticate = new AuthenticateUser(_users, _hasher);
+        var tokens = new JwtTokenIssuer(
+            Options.Create(new JwtSettings { SigningKey = new string('k', 32) }),
+            TimeProvider.System);
+        _authenticate = new AuthenticateUser(_users, _hasher, tokens);
     }
 
     public void Dispose() => _database.Dispose();
@@ -50,6 +54,6 @@ public sealed class AuthUseCasesTests : IDisposable
     {
         await _register.ExecuteAsync("Ana", "ana@example.com", "senha-segura");
 
-        Assert.Equal(expected, await _authenticate.ExecuteAsync(email, password));
+        Assert.Equal(expected, await _authenticate.ExecuteAsync(email, password) is not null);
     }
 }

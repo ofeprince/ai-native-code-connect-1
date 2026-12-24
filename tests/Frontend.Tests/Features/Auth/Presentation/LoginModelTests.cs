@@ -18,6 +18,19 @@ public class LoginModelTests
         Assert.Equal(message, model.StatusMessage);
     }
 
+    [Theory]
+    [InlineData(LoginResult.Success, false)]
+    [InlineData(LoginResult.InvalidCredentials, true)]
+    [InlineData(LoginResult.Unavailable, true)]
+    public async Task Post_flags_whether_the_outcome_is_a_failure(LoginResult result, bool isFailure)
+    {
+        var model = new LoginModel(new FakeAuthApiClient { LoginResult = result });
+
+        await model.OnPostAsync(CancellationToken.None);
+
+        Assert.Equal(isFailure, model.IsFailure);
+    }
+
     [Fact]
     public async Task Post_with_invalid_input_does_not_call_the_api()
     {

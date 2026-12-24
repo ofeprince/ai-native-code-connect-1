@@ -1,3 +1,19 @@
+@font-face {
+    font-family: "Prompt";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("../fonts/prompt-400.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Prompt";
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url("../fonts/prompt-600.woff2") format("woff2");
+}
+
 :root {
     --color-background: #00090e;
     --color-surface: #171d1f;

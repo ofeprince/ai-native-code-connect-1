@@ -67,4 +67,37 @@ public class RegisterPageTests(WebApplicationFactory<Program> factory)
         var reloaded = WebUtility.HtmlDecode(await client.GetStringAsync("/login"));
         Assert.DoesNotContain("Cadastro realizado com sucesso", reloaded);
     }
+
+    [Fact]
+    public async Task Get_marks_required_fields_and_explains_the_password_rule()
+    {
+        var html = WebUtility.HtmlDecode(await CreateClient().GetStringAsync("/register"));
+
+        HtmlAssert.Required(HtmlAssert.TagById(html, "Input_Name"));
+        HtmlAssert.Required(HtmlAssert.TagById(html, "Input_Email"));
+        var password = HtmlAssert.TagById(html, "Input_Password");
+        HtmlAssert.Required(password);
+        Assert.Contains("aria-describedby=\"password-hint\"", password);
+        HtmlAssert.TagById(html, "password-hint");
+        Assert.Contains("Mínimo de 8 caracteres.", html);
+        Assert.Contains("Nome, email e senha são obrigatórios.", html);
+        HtmlAssert.NotRequired(HtmlAssert.TagById(html, "Input_RememberMe"));
+    }
+
+    [Fact]
+    public async Task Invalid_password_keeps_the_hint_and_adds_the_error()
+    {
+        var html = await PostAsync(CreateClient(), new()
+        {
+            ["Input.Name"] = "Ana",
+            ["Input.Email"] = "ana@example.com",
+            ["Input.Password"] = "123",
+        });
+
+        var password = HtmlAssert.TagById(html, "Input_Password");
+        Assert.Contains("aria-describedby=\"password-hint Input_Password-error\"", password);
+        Assert.Contains("aria-invalid=\"true\"", password);
+        Assert.Contains("autofocus", password);
+        Assert.DoesNotContain("aria-invalid", HtmlAssert.TagById(html, "Input_Name"));
+    }
 }

@@ -29,6 +29,8 @@ dotnet watch --project src/Backend               # hot reload
 dotnet format AiNativeCodeConnect.slnx           # format / lint
 dotnet test AiNativeCodeConnect.slnx             # run all tests (once test projects exist)
 dotnet test --filter "FullyQualifiedName~<Name>" # run a single test
+npx lighthouse http://localhost:5087/login --view                  # audit a page (mobile)
+npx lighthouse http://localhost:5087/login --view --preset=desktop # audit a page (desktop)
 ```
 
 ## Architecture: Clean Architecture with Vertical Slices
@@ -72,6 +74,35 @@ Rules:
 - Keep `PageModel`s thin; put logic in testable services in the domain's `Application/` folder.
 - **TDD is required for essential components and methods** (PageModel handlers, page services, view-model logic, API clients, validation). Write the failing test first, make it pass, then refactor. Don't add or change essential behavior without a test covering it.
 - Frontend tests go in a dedicated test project (e.g. `tests/Frontend.Tests`), mirroring the `Features/<Domain>/` structure, added to the solution under a `/tests/` folder.
+
+## Accessibility and Lighthouse (required)
+
+Every page and component must conform to **WCAG 2.2 level AA** and score in Lighthouse, on mobile and desktop: **100 in Accessibility, Best Practices and SEO, and at least 90 in Performance**. This applies to error and failure states too, not only to the first load. A UI change that breaks this is not done.
+
+Markup and behavior:
+- Semantic HTML first (one `<main>`, one `<h1>`, real buttons, links, lists and labels); add ARIA only where HTML can't express it. Keep `lang="pt-BR"` and never disable zoom.
+- Every input has a visible `<label>` and `autocomplete` when applicable. Say which fields are required and explain format rules *before* the user submits.
+- Bind form fields with `asp-for` and errors with `asp-validation-for`: the tag helpers in `src/Frontend/Shared/TagHelpers/` add `required`, `aria-invalid`, `aria-describedby` and focus on the first invalid field. Add hints with `aria-describedby` on the input.
+- Announce failures with `role="alert"` and success with `role="status"`. Color is never the only cue.
+- Everything works with the keyboard, in a logical order, with a visible focus indicator.
+- No `href="#"` or controls that do nothing. A feature that doesn't exist yet is plain text marked "(em breve)".
+- Informative images have a descriptive `alt`; decorative ones have `alt=""` or `aria-hidden="true"`.
+
+Layout and color:
+- Contrast of at least 4.5:1 for text and 3:1 for large text, component boundaries and focus indicators.
+- No horizontal scrolling at 320px wide, and nothing clipped at 200% zoom or with increased text spacing: prefer `min-height` over fixed heights and let text wrap.
+- Pointer targets of at least 24x24px.
+
+Performance and SEO:
+- Each page sets `ViewData["Title"]` and `ViewData["Description"]`.
+- Images are compressed (WebP or SVG) with `width`/`height` matching the file; the main above-the-fold image has `fetchpriority="high"`.
+- Fonts and other assets are served from `wwwroot`, not from third-party hosts.
+- The browser console stays free of errors.
+
+Verification:
+- Page tests (`tests/Frontend.Tests`) cover the accessible markup, written first as part of TDD.
+- Before finishing a UI change, run Lighthouse on the affected pages and report the scores. Audit a published Release build in the `Production` environment so compression and caching are realistic.
+- A Lighthouse 100 does not prove WCAG conformance (it only sees the initial state and a subset of criteria): also check by keyboard, at 320px, and with the form in its error states.
 
 ## Conventions
 

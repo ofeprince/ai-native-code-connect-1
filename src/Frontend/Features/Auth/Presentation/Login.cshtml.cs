@@ -18,6 +18,9 @@ public class LoginModel(IAuthApiClient api) : PageModel
 
     public string? StatusMessage { get; private set; }
 
+    /// <summary>Failures are announced as alerts; success is not.</summary>
+    public bool IsFailure { get; private set; }
+
     public void OnGet()
     {
     }
@@ -29,7 +32,9 @@ public class LoginModel(IAuthApiClient api) : PageModel
             return;
         }
 
-        StatusMessage = await api.LoginAsync(Input.EmailOrUsername, Input.Password, cancellationToken) switch
+        var result = await api.LoginAsync(Input.EmailOrUsername, Input.Password, cancellationToken);
+        IsFailure = result != LoginResult.Success;
+        StatusMessage = result switch
         {
             LoginResult.Success => SuccessMessage,
             LoginResult.InvalidCredentials => InvalidCredentialsMessage,

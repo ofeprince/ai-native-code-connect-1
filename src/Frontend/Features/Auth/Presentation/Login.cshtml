@@ -3,7 +3,9 @@
 @{
     Layout = "/Features/Auth/Presentation/Shared/_AuthLayout.cshtml";
     ViewData["Title"] = "Login";
-    ViewData["AuthImage"] = "~/images/auth/login.png";
+    ViewData["Description"] = "Acesse sua conta no Code Connect com seu email ou usuário e senha.";
+    ViewData["AuthImage"] = "~/images/auth/login.webp";
+    ViewData["AuthImageHeight"] = 636;
     ViewData["AuthImageAlt"] = "Pessoa sorrindo enquanto programa em um computador. Logo do Code Connect.";
 }
 
@@ -11,6 +13,8 @@
 <p class="auth-subtitle">Boas-vindas! Faça seu login.</p>
 
 <form method="post" class="auth-form" novalidate>
+    <p class="auth-hint">Email ou usuário e senha são obrigatórios.</p>
+
     <div class="auth-field">
         <label asp-for="Input.EmailOrUsername"></label>
         <input asp-for="Input.EmailOrUsername" placeholder="usuario123" autocomplete="username" />
@@ -28,14 +32,14 @@
             <input asp-for="Input.RememberMe" />
             Lembrar-me
         </label>
-        <a href="#">Esqueci a senha</a>
+        <span class="auth-unavailable">Esqueci a senha (em breve)</span>
     </div>
 
     <partial name="/Features/Auth/Presentation/Shared/_SubmitButton.cshtml" model='"Login"' />
 
     @if ((Model.StatusMessage ?? Model.RegistrationMessage) is { } message)
     {
-        <p class="auth-status" role="status">@message</p>
+        <p class="@(Model.IsFailure ? "auth-status auth-status--error" : "auth-status")" role="@(Model.IsFailure ? "alert" : "status")">@message</p>
     }
 </form>
 
